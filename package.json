@@ -1,0 +1,19 @@
+{
+  "name": "lespa-assistant",
+  "version": "1.0.0",
+  "description": "AI assistant that answers visitors' questions about Lespa and turns them into leads",
+  "type": "module",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@google/genai": "^3.9.0",
+    "express": "^5.1.0"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/ai", "destination": "/index.html" }
+  ],
+  "functions": {
+    "api/index.js": { "includeFiles": "{knowledge/**,public/index.html}", "maxDuration": 30 }
+  },
+  "headers": [
+    { "source": "/widget.js", "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }] }
+  ]
+}

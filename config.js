@@ -1,0 +1,24 @@
+// All settings come from environment variables, so nothing secret lives in the code.
+// Set them in Hostinger: Websites > (your site) > Node.js > Environment variables.
+export const config = {
+  assistantName: process.env.ASSISTANT_NAME || "Lexa",
+  // Which AI powers Lexa: "claude" (default) or "gemini".
+  provider: (process.env.AI_PROVIDER || "claude").toLowerCase(),
+  // Claude Haiku 5.5: the cheapest current Claude model, ideal for a chat assistant.
+  model: process.env.CLAUDE_MODEL || "claude-haiku-5-5",
+  // Gemini model used when AI_PROVIDER=gemini. Flash-Lite has the most generous free tier.
+  geminiModel: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+  port: Number(process.env.PORT) || 3000,
+  // Websites allowed to embed the chat widget (comma separated).
+  allowedOrigins: (process.env.ALLOWED_ORIGINS ||
+    "https://iamlespa.com,https://www.iamlespa.com,https://ai.iamlespa.com,http://localhost:3000")
+    .split(",").map((s) => s.trim()).filter(Boolean),
+  // Optional: a URL that receives every new lead as JSON (e.g. a Make/Zapier/n8n webhook).
+  leadWebhookUrl: process.env.LEAD_WEBHOOK_URL || "",
+  // On Vercel only /tmp is writable, and it is temporary: use LEAD_WEBHOOK_URL to keep leads.
+  leadsFile: process.env.LEADS_FILE || (process.env.VERCEL ? "/tmp/leads.jsonl" : "./data/leads.jsonl"),
+  // Abuse limits.
+  maxMessagesPerConversation: 30,
+  maxCharsPerMessage: 2000,
+  requestsPerMinutePerIp: 12,
+};

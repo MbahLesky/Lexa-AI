@@ -1,0 +1,104 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { rm, readFile } from "node:fs/promises";
+import { reply } from "../chat.js";
+import { makeLeadSaver } from "../leads.js";
+import { createApp } from "../server.js";
+import { config } from "../config.js";
+
+// A fake Claude client that returns scripted responses, so tests cost nothing.
+function fakeClient(responses) {
+  const calls = [];
+  return {
+    calls,
+    messages: {
+      create: async (params) => {
+        calls.push(structuredClone(params));
+        return responses.shift();
+      },
+    },
+  };
+}
+const text = (t) => ({ stop_reason: "end_turn", content: [{ type: "text", text: t }] });
+
+test("returns Claude's text reply", async () => {
+  const client = fakeClient([text("Lespa designs brands and builds apps.")]);
+  const out = await reply({ client, model: "m", system: "s", messages: [{ role: "user", content: "hi" }], saveLead: async () => {} });
+  assert.equal(out.text, "Lespa designs brands and builds apps.");
+  assert.equal(client.calls[0].tools[0].name, "save_lead");
+  assert.equal(client.calls[0].system[0].cache_control.type, "ephemeral");
+});
+
+test("runs save_lead and sends the result back", async () => {
+  const input = { name: "Ada", contact: "ada@example.com", kind: "project", need: "Logo", budget: "", timeline: "" };
+  const client = fakeClient([
+    { stop_reason: "tool_use", content: [{ type: "tool_use", id: "t1", name: "save_lead", input }] },
+    text("Thanks Ada, Lespa will be in touch."),
+  ]);
+  const saved = [];
+  const out = await reply({ client, model: "m", system: "s", messages: [{ role: "user", content: "I need a logo" }], saveLead: async (l) => (saved.push(l), l) });
+  assert.deepEqual(saved, [input]);
+  assert.equal(out.text, "Thanks Ada, Lespa will be in touch.");
+  const second = client.calls[1].messages;
+  assert.equal(second.at(-1).content[0].type, "tool_result");
+  assert.equal(second.at(-1).content[0].tool_use_id, "t1");
+});
+
+test("refusal falls back to a safe message", async () => {
+  const client = fakeClient([{ stop_reason: "refusal", content: [] }]);
+  const out = await reply({ client, model: "m", system: "s", messages: [{ role: "user", content: "x" }], saveLead: async () => {} });
+  assert.match(out.text, /wa\.me/);
+});
+
+test("lead saver writes JSON lines", async () => {
+  const file = "./data/test-leads.jsonl";
+  await rm(file, { force: true });
+  await makeLeadSaver({ leadsFile: file, webhookUrl: "", channel: "website" })({ name: "Bo" });
+  const line = JSON.parse((await readFile(file, "utf8")).trim());
+  assert.equal(line.name, "Bo");
+  assert.equal(line.channel, "website");
+  await rm(file, { force: true });
+});
+
+test("HTTP: validates input, allows only known origins, serves page", async () => {
+  const client = fakeClient([text("Hello!")]);
+  const server = createApp({ client, cfg: { ...config, leadsFile: "./data/test2.jsonl" } }).listen(0);
+  const base = `http://localhost:${server.address().port}`;
+  try {
+    let r = await fetch(`${base}/api/chat`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    assert.equal(r.status, 400);
+    r = await fetch(`${base}/api/chat`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: "https://iamlespa.com" },
+      body: JSON.stringify({ messages: [{ role: "user", content: "hi" }] }),
+    });
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get("access-control-allow-origin"), "https://iamlespa.com");
+    assert.equal((await r.json()).reply, "Hello!");
+    r = await fetch(`${base}/api/health`, { headers: { origin: "https://evil.example" } });
+    assert.equal(r.headers.get("access-control-allow-origin"), null);
+    const page = await (await fetch(`${base}/ai`)).text();
+    assert.match(page, /Meet <span>Lexa<\/span>/);
+    
+  } finally {
+    server.close();
+  }
+});
+
+test("Gemini provider: text reply and save_lead round trip", async () => {
+  const { geminiReply } = await import("../gemini.js");
+  const input = { name: "Ada", contact: "ada@example.com", kind: "project", need: "App", budget: "", timeline: "" };
+  const calls = [];
+  const responses = [
+    { functionCalls: [{ id: "c1", name: "save_lead", args: input }], candidates: [{ content: { role: "model", parts: [{ functionCall: { id: "c1", name: "save_lead", args: input } }] } }] },
+    { functionCalls: undefined, text: "Thanks Ada!" },
+  ];
+  const client = { models: { generateContent: async (p) => (calls.push(structuredClone(p)), responses.shift()) } };
+  const saved = [];
+  const out = await geminiReply({ client, model: "g", system: "s", messages: [{ role: "user", content: "hi" }, { role: "assistant", content: "hello" }, { role: "user", content: "I need an app" }], saveLead: async (l) => (saved.push(l), l) });
+  assert.equal(out.text, "Thanks Ada!");
+  assert.deepEqual(saved, [input]);
+  assert.equal(calls[0].contents[1].role, "model");
+  assert.equal(calls[0].config.systemInstruction, "s");
+  assert.equal(calls[1].contents.at(-1).parts[0].functionResponse.name, "save_lead");
+});
