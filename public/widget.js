@@ -73,9 +73,9 @@
     var head = el("div", "la-head");
     var avatar = el("div", "la-avatar", name.charAt(0));
     var titles = el("div");
-    var title = el("div", "la-title", name);
+    var title = el("div", "la-title", name + " for Lespa");
     titles.appendChild(title);
-    titles.appendChild(el("div", "la-sub", "Lespa's AI assistant"));
+    titles.appendChild(el("div", "la-sub", "AI assistant"));
     var close = el("button", "la-close", "×"); close.setAttribute("aria-label", "Close chat");
     head.appendChild(avatar); head.appendChild(titles); head.appendChild(close);
 
@@ -158,7 +158,7 @@
     // Pick up the configured name from the server.
     fetch(API + "/api/health").then(function (r) { return r.json(); }).then(function (d) {
       if (d && d.name && d.name !== name) {
-        name = d.name; title.textContent = name; avatar.textContent = name.charAt(0);
+        name = d.name; title.textContent = name + " for Lespa"; avatar.textContent = name.charAt(0);
         panel.setAttribute("aria-label", "Chat with " + name);
         if (!history.length) { log.innerHTML = ""; greet(); }
       }

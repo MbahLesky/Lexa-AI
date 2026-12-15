@@ -102,3 +102,17 @@ test("Gemini provider: text reply and save_lead round trip", async () => {
   assert.equal(calls[0].config.systemInstruction, "s");
   assert.equal(calls[1].contents.at(-1).parts[0].functionResponse.name, "save_lead");
 });
+
+test("emails a lead through Resend when configured", async () => {
+  const { emailLead } = await import("../leads.js");
+  const sent = [];
+  const fetchImpl = async (url, init) => (sent.push({ url, init }), { ok: true });
+  const lead = { name: "Ada", contact: "ada@example.com", kind: "project", need: "Logo", budget: "", timeline: "", channel: "website", received_at: "now" };
+  assert.equal(await emailLead(lead, { apiKey: "", to: "x@y.z", from: "f", fetchImpl }), false);
+  assert.equal(await emailLead(lead, { apiKey: "k", to: "x@y.z", from: "f", fetchImpl }), true);
+  const body = JSON.parse(sent[0].init.body);
+  assert.equal(sent[0].url, "https://api.resend.com/emails");
+  assert.deepEqual(body.to, ["x@y.z"]);
+  assert.equal(body.reply_to, "ada@example.com");
+  assert.match(body.text, /Need: Logo/);
+});

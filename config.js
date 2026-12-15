@@ -15,6 +15,12 @@ export const config = {
     .split(",").map((s) => s.trim()).filter(Boolean),
   // Optional: a URL that receives every new lead as JSON (e.g. a Make/Zapier/n8n webhook).
   leadWebhookUrl: process.env.LEAD_WEBHOOK_URL || "",
+  // New leads are emailed here through Resend.
+  leadEmail: {
+    apiKey: process.env.RESEND_API_KEY || "",
+    to: process.env.LEAD_EMAIL_TO || "",
+    from: process.env.LEAD_EMAIL_FROM || "Lexa <onboarding@resend.dev>",
+  },
   // On Vercel only /tmp is writable, and it is temporary: use LEAD_WEBHOOK_URL to keep leads.
   leadsFile: process.env.LEADS_FILE || (process.env.VERCEL ? "/tmp/leads.jsonl" : "./data/leads.jsonl"),
   // Abuse limits.

@@ -18,7 +18,7 @@ export function createApp({ cfg = config, client } = {}) {
   const model = useGemini ? cfg.geminiModel : cfg.model;
   const app = express();
   const system = buildSystemPrompt(cfg.assistantName);
-  const saveLead = makeLeadSaver({ leadsFile: cfg.leadsFile, webhookUrl: cfg.leadWebhookUrl, channel: "website" });
+  const saveLead = makeLeadSaver({ leadsFile: cfg.leadsFile, webhookUrl: cfg.leadWebhookUrl, channel: "website", email: cfg.leadEmail });
 
   app.set("trust proxy", true);
   app.use(express.json({ limit: "100kb" }));

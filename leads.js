@@ -26,12 +26,45 @@ export const saveLeadTool = {
   },
 };
 
-export function makeLeadSaver({ leadsFile, webhookUrl, channel }) {
+// Email a new lead to Lespa through Resend (https://resend.com). Needs RESEND_API_KEY and LEAD_EMAIL_TO.
+export async function emailLead(lead, { apiKey, to, from, fetchImpl = fetch }) {
+  if (!apiKey || !to) return false;
+  const lines = [
+    `Name: ${lead.name}`,
+    `Contact: ${lead.contact}`,
+    `Wants: ${lead.kind}`,
+    `Need: ${lead.need}`,
+    `Budget: ${lead.budget || "-"}`,
+    `Timeline: ${lead.timeline || "-"}`,
+    `Channel: ${lead.channel}`,
+    `Received: ${lead.received_at}`,
+  ];
+  const res = await fetchImpl("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      from,
+      to: [to],
+      subject: `New lead from Lexa: ${lead.name} (${lead.kind})`,
+      text: lines.join("\n"),
+      ...(lead.contact.includes("@") ? { reply_to: lead.contact } : {}),
+    }),
+  });
+  if (!res.ok) throw new Error(`Resend responded ${res.status}`);
+  return true;
+}
+
+export function makeLeadSaver({ leadsFile, webhookUrl, channel, email = {} }) {
   return async function saveLead(input) {
     const lead = { ...input, channel, received_at: new Date().toISOString() };
     await mkdir(path.dirname(leadsFile), { recursive: true });
     await appendFile(leadsFile, JSON.stringify(lead) + "\n");
     console.log("NEW LEAD:", JSON.stringify(lead));
+    try {
+      await emailLead(lead, email);
+    } catch (err) {
+      console.error("Lead email failed (lead is still logged):", err.message);
+    }
     if (webhookUrl) {
       try {
         await fetch(webhookUrl, {
