@@ -188,10 +188,11 @@ export function createApp({ cfg = config, client } = {}) {
     const graph = (path) =>
       fetch(`https://graph.facebook.com/${meta.graphVersion || "v24.0"}/${path}${path.includes("?") ? "&" : "?"}access_token=${encodeURIComponent(meta.pageToken)}`).then((r) => r.json());
     try {
-      const me = await graph("me?fields=id,name,instagram_business_account{username}");
-      if (me.error) return res.json({ ...out, tokenError: me.error.message });
-      out.page = me.name;
-      out.instagram = me.instagram_business_account?.username || null;
+      const me = await graph("me?fields=id,name");
+      if (me.error) out.tokenError = me.error.message;
+      else out.page = me.name;
+      const ig = await graph("me?fields=instagram_business_account{username}");
+      out.instagram = ig.instagram_business_account?.username || (ig.error ? `error: ${ig.error.message}` : null);
       const subs = await graph("me/subscribed_apps");
       out.subscribedApps = (subs.data || []).map((a) => ({ name: a.name, fields: a.subscribed_fields }));
       if (subs.error) out.subscriptionError = subs.error.message;
