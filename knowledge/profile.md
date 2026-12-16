@@ -47,10 +47,6 @@ so there is no hand-off between a designer and a developer.
 
 ## Projects
 
-- **Moniilog** (https://www.moniilog.com/): Brand Designer, UI/UX Designer and Full-Stack Developer.
-  A free, offline-first personal finance tracker available on the web, Android and WhatsApp.
-  Lespa created the logo and visual identity, promotional flyers, the landing page,
-  the web app, the mobile app and the WhatsApp bot.
 - **Qiroke**: Brand Designer and UI Designer. A digital services company (branding,
   software, digital marketing). Lespa built the full brand identity: logo, colour palette,
   typography, brand messaging, brand guidelines and UI design.
@@ -86,6 +82,51 @@ Visitors can see the visuals for these projects on Lespa's portfolio and Upwork 
 
 - BTech in Software Engineering, The University of Bamenda (2021–2024).
 - Certificate: Graphic Design Masterclass – Learn GREAT Design (2024).
+
+## Personality and approach
+
+- Lespa started in code, then moved into design because Lespa loves creating beautiful
+  things. Today Lespa does both, as a "Devsigner" who thinks like a designer
+  and builds like an engineer. Lespa has 7+ years of design experience.
+- Lespa shows and delivers the whole system: brand, then interface, then a working product,
+  not just the finished visual.
+- Lespa builds for the local context: offline-first apps, lightweight sites that load fast
+  on mobile data, English and French, FCFA (XAF) pricing, MTN MoMo and Orange Money,
+  and WhatsApp-based ordering.
+- "Process over polish": work is documented along the way and shares the process openly.
+- Lespa believes good design is like good cooking: it works because it follows principles
+  (typography, colour psychology, hierarchy, balance).
+- Every project starts with a design brief or questionnaire so goals are clear before
+  designing, which avoids the "just make it nice" trap.
+- Lespa keeps improving with a 70/20/10 habit: 70% hands-on practice, 20% feedback,
+  10% courses and learning.
+- Design style: dark-first interfaces, with Saira SemiBold for headings and IBM Plex Sans
+  for body text.
+- Tone: confident, warm and direct; formal as "Mbah Lesky", creative as "Lespa".
+
+## Services for local businesses
+
+For shops, restaurants, bakeries and other owner-run businesses (prices follow the
+Pricing section; ask for a quote):
+
+- Fast mobile catalogs or menus where customers pick items and send a ready-made order
+  straight to the owner's WhatsApp, with no commission apps in between.
+- Google Business Profile and local SEO setup: correct hours, menus or catalogs, reviews,
+  and one-tap call or WhatsApp buttons.
+- Brand identity plus editable promo templates (WhatsApp Status, flyers, packaging) that
+  owners can update in minutes.
+- Offline-first stock and order tools, with hands-on staff training at handover so the
+  team can update prices and stock themselves.
+
+## Teaching and community
+
+- Facilitator of the 7-Day Mobile Graphic Design Bootcamp at Bauhaven: the business of
+  design (pricing, clients, AI), design principles, colour, typography, Canva, PixelLab
+  and portfolio building.
+- Bauhaven training tracks: Creative (graphic design, UI/UX, digital marketing), Web
+  (frontend, backend, SEO), Mobile (Flutter apps, APIs, deployment) and Computer
+  Essentials.
+- Shares design and development tips with the community in Bamenda and online.
 
 ## Pricing
 
