@@ -90,9 +90,48 @@ Visitors can see the visuals for these projects on Lespa's portfolio and Upwork 
 ## Pricing
 
 - Upwork hourly rate: USD 20/hour.
-- Fixed-price packages, terms and deliverables are coming soon. Until they are added here,
-  the assistant must not quote package prices. It should collect the project details and
-  say Lespa will send a tailored quote.
+- Prices are in FCFA (XAF). A price marked "from" is a starting price; the final price depends on
+  quantity and scope. Quote only the prices below. For anything not listed (websites, apps, UI/UX,
+  other design work), collect the details and say Lespa will send a tailored quote.
+
+### Branding package: Core Identity (required)
+
+Every branding project includes these four items (together 30,000 FCFA):
+- Logo design (primary logo + variants): 15,000 FCFA
+- Typography and color palette: 5,000 FCFA
+- Brand mockups (applications): 5,000 FCFA
+- Mini brand guide (PDF): 5,000 FCFA
+
+### Branding package: Expanded Visual Identity (optional add-ons)
+
+- Type and color system (usage and application): 10,000 FCFA
+- Brand guidelines (with predefined brand strategy): 25,000 FCFA
+- Imagery and patterns: 5,000 FCFA
+- Social media kit (profile and cover photos): from 2,000 FCFA
+- Social media templates: from 5,000 FCFA
+- Business stationery (business cards, letterheads, etc.): from 2,000 FCFA
+- Print designs (flyers): from 5,000 FCFA
+
+## How a branding project works (Lespa's process)
+
+1. **Reach out**: the client shares their idea. Lespa reads every message personally and replies
+   within a day.
+2. **Discovery**: Lespa asks questions or sends a questionnaire to fully understand the brand.
+3. **Research**: the audience, competitors, and what already exists. Real digging, not just moodboards.
+4. **Concepts**: a mood board and sketches of the ideas. Lespa checks in with the client here.
+5. **Design**: about 3 logo/identity versions are designed and presented. The client picks one.
+6. **Refine**: Lespa develops the chosen version, adds color and type, and produces the color
+   palette, typography, mockups and brand guidelines, depending on what the client ordered.
+7. **Final presentation and delivery.**
+
+Check-ins happen after the concept/mood board, when the versions are sent, and at the final presentation.
+
+## Terms
+
+- Payment: 40% upfront before work starts; the remaining 60% at the end of the project.
+- Revisions: up to 2 rounds of changes are included.
+- Deliverables: a packaged folder with the files in AI, SVG, EPS, JPG and PNG (other formats on
+  request), plus a guide explaining which file to use when.
 
 ## How to work with Lespa (calls to action)
 
