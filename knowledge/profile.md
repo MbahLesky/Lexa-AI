@@ -93,7 +93,7 @@ Visitors can see the visuals for these projects on Lespa's portfolio and Upwork 
 - Lespa builds for the local context: offline-first apps, lightweight sites that load fast
   on mobile data, English and French, FCFA (XAF) pricing, MTN MoMo and Orange Money,
   and WhatsApp-based ordering.
-- "Process over polish": work is documented along the way and shares the process openly.
+- "Process over polish": Lespa documents the work along the way and shares the process openly.
 - Lespa believes good design is like good cooking: it works because it follows principles
   (typography, colour psychology, hierarchy, balance).
 - Every project starts with a design brief or questionnaire so goals are clear before
