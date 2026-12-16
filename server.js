@@ -7,7 +7,7 @@ import { buildSystemPrompt } from "./prompt.js";
 import { reply, createClient } from "./chat.js";
 import { makeLeadSaver } from "./leads.js";
 import { geminiReply, createGeminiClient } from "./gemini.js";
-import { handleUpdate, makeHistory, secretMatches, telegramApi, webhookSecret } from "./telegram.js";
+import { handleUpdate, makeHistory, secretMatches, telegramApi, webhookSecret, TG_ABOUT, TG_DESCRIPTION } from "./telegram.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -122,7 +122,8 @@ export function createApp({ cfg = config, client } = {}) {
       const url = `${cfg.publicUrl}/api/telegram/webhook`;
       await tgApi("setWebhook", { url, secret_token: webhookSecret(tgToken), allowed_updates: ["message"], drop_pending_updates: true });
       await tgApi("setMyCommands", { commands: [{ command: "start", description: "Start over" }] });
-      await tgApi("setMyDescription", { description: "Lexa is Lespa's AI assistant. Ask about branding, websites, apps, prices and process, or share your project. / Lexa est l'assistante IA de Lespa." }).catch(() => {});
+      await tgApi("setMyDescription", { description: TG_DESCRIPTION }).catch(() => {});
+      await tgApi("setMyShortDescription", { short_description: TG_ABOUT }).catch(() => {});
       const me = await tgApi("getMe", {});
       res.json({ ok: true, bot: `@${me.username}`, webhook: url });
     } catch (err) {

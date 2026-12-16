@@ -47,6 +47,16 @@ export function makeHistory({ maxMessages = 20, ttlMs = 60 * 60 * 1000, now = Da
   };
 }
 
+// Shown on the bot's profile (max 120 characters).
+export const TG_ABOUT =
+  "Lespa's AI assistant. Ask about branding, websites, apps, prices and process. English & français.";
+
+// Shown in an empty chat before the visitor taps Start (max 512 characters).
+export const TG_DESCRIPTION =
+  "Hi, I'm Lexa, the AI assistant of Lespa (Mbah Lesky), a graphic designer and software developer based in Cameroon.\n\n" +
+  "I can tell you about Lespa's services (branding, logos, websites, web and mobile apps, UI/UX), prices, process and past work, and pass your project straight to Lespa.\n\n" +
+  "Tap Start to begin. Vous pouvez aussi m'écrire en français.";
+
 export const WELCOME =
   "Hi, I'm Lexa, Lespa's AI assistant. 👋\n\n" +
   "Ask me about Lespa's services, prices, process or past work, or tell me about your project and I'll pass it to Lespa.\n\n" +
