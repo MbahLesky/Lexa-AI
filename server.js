@@ -179,6 +179,21 @@ export function createApp({ cfg = config, client } = {}) {
     res.sendStatus(200);
   });
 
+  // Subscribes the Page to this app's message events. Safe to call again.
+  app.get("/api/meta/setup", async (req, res) => {
+    if (!meta.pageToken) return res.status(404).json({ ok: false, error: "META_PAGE_TOKEN is not set." });
+    if (rateLimited(`metasetup:${req.ip}`)) return res.sendStatus(429);
+    const fields = "messages,messaging_postbacks,message_echoes";
+    try {
+      const r = await fetch(`https://graph.facebook.com/${meta.graphVersion || "v24.0"}/me/subscribed_apps?subscribed_fields=${fields}&access_token=${encodeURIComponent(meta.pageToken)}`, { method: "POST" });
+      const data = await r.json();
+      if (data.error) return res.status(502).json({ ok: false, error: data.error.message });
+      res.json({ ok: Boolean(data.success), subscribed: fields.split(",") });
+    } catch (err) {
+      res.status(502).json({ ok: false, error: err.message });
+    }
+  });
+
   // Health check for the Meta setup: is the Page token valid, and is the Page subscribed to this app?
   // Shows no secrets.
   app.get("/api/meta/status", async (req, res) => {
