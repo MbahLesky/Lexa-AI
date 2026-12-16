@@ -157,13 +157,19 @@ export function createApp({ cfg = config, client } = {}) {
   // Meta calls this once to confirm the webhook belongs to us.
   app.get("/api/meta/webhook", (req, res) => {
     const ok = meta.verifyToken && req.query["hub.mode"] === "subscribe" && req.query["hub.verify_token"] === meta.verifyToken;
+    console.log(`Meta webhook verification: ${ok ? "accepted" : "rejected (verify token does not match META_VERIFY_TOKEN)"}`);
     if (!ok) return res.sendStatus(403);
     res.type("text/plain").send(String(req.query["hub.challenge"] ?? ""));
   });
 
   app.post("/api/meta/webhook", async (req, res) => {
     if (!metaHandle) return res.sendStatus(404);
-    if (!signatureValid(meta.appSecret, req.rawBody, req.get("x-hub-signature-256"))) return res.sendStatus(401);
+    const events = (req.body?.entry || []).reduce((n, e) => n + (e.messaging?.length || 0), 0);
+    if (!signatureValid(meta.appSecret, req.rawBody, req.get("x-hub-signature-256"))) {
+      console.warn(`Meta webhook: bad signature (object=${req.body?.object}). Check META_APP_SECRET.`);
+      return res.sendStatus(401);
+    }
+    console.log(`Meta webhook: object=${req.body?.object} events=${events}`);
     try {
       await metaHandle(req.body);
     } catch (err) {
@@ -171,6 +177,28 @@ export function createApp({ cfg = config, client } = {}) {
     }
     // Always 200, so Meta does not resend the same message.
     res.sendStatus(200);
+  });
+
+  // Health check for the Meta setup: is the Page token valid, and is the Page subscribed to this app?
+  // Shows no secrets.
+  app.get("/api/meta/status", async (req, res) => {
+    if (rateLimited(`metastatus:${req.ip}`)) return res.sendStatus(429);
+    const out = { pageToken: Boolean(meta.pageToken), appSecret: Boolean(meta.appSecret), verifyToken: Boolean(meta.verifyToken) };
+    if (!meta.pageToken) return res.json(out);
+    const graph = (path) =>
+      fetch(`https://graph.facebook.com/${meta.graphVersion || "v24.0"}/${path}${path.includes("?") ? "&" : "?"}access_token=${encodeURIComponent(meta.pageToken)}`).then((r) => r.json());
+    try {
+      const me = await graph("me?fields=id,name,instagram_business_account{username}");
+      if (me.error) return res.json({ ...out, tokenError: me.error.message });
+      out.page = me.name;
+      out.instagram = me.instagram_business_account?.username || null;
+      const subs = await graph("me/subscribed_apps");
+      out.subscribedApps = (subs.data || []).map((a) => ({ name: a.name, fields: a.subscribed_fields }));
+      if (subs.error) out.subscriptionError = subs.error.message;
+    } catch (err) {
+      out.error = err.message;
+    }
+    res.json(out);
   });
 
   // The chat widget and the assistant's own page (e.g. iamlespa.com/ai).
