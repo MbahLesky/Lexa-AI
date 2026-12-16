@@ -217,6 +217,34 @@ export function createApp({ cfg = config, client } = {}) {
     }
   });
 
+  // WhatsApp setup check: number status, and make sure the WhatsApp account sends messages to this app.
+  // Shows no secrets.
+  app.get("/api/whatsapp/setup", async (req, res) => {
+    if (!wa.token || !wa.phoneNumberId) return res.status(404).json({ ok: false, error: "WHATSAPP_TOKEN or WHATSAPP_PHONE_NUMBER_ID is not set." });
+    if (rateLimited(`wasetup:${req.ip}`)) return res.sendStatus(429);
+    const v = meta.graphVersion || "v24.0";
+    const call = (path, init = {}) =>
+      fetch(`https://graph.facebook.com/${v}/${path}`, { ...init, headers: { authorization: `Bearer ${wa.token}` } }).then((r) => r.json());
+    const out = {};
+    try {
+      const num = await call(`${wa.phoneNumberId}?fields=display_phone_number,verified_name,name_status,code_verification_status,quality_rating,platform_type,status`);
+      out.number = num.error ? { error: num.error.message } : num;
+      const dbg = await call(`debug_token?input_token=${encodeURIComponent(wa.token)}`);
+      const scopes = dbg.data?.granular_scopes || [];
+      out.tokenScopes = scopes.map((s) => s.scope);
+      out.tokenExpires = dbg.data?.expires_at === 0 ? "never" : dbg.data?.expires_at;
+      const wabas = [...new Set(scopes.filter((s) => s.scope.startsWith("whatsapp_business")).flatMap((s) => s.target_ids || []))];
+      out.accounts = [];
+      for (const id of wabas) {
+        const sub = await call(`${id}/subscribed_apps`, { method: "POST" });
+        out.accounts.push({ id, subscribed: Boolean(sub.success), error: sub.error?.message });
+      }
+    } catch (err) {
+      out.error = err.message;
+    }
+    res.json(out);
+  });
+
   // Health check for the Meta setup: is the Page token valid, and is the Page subscribed to this app?
   // Shows no secrets.
   app.get("/api/meta/status", async (req, res) => {
