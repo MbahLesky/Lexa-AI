@@ -91,8 +91,12 @@ Visitors can see the visuals for these projects on Lespa's portfolio and Upwork 
 
 - Upwork hourly rate: USD 20/hour.
 - Prices are in FCFA (XAF). A price marked "from" is a starting price; the final price depends on
-  quantity and scope. Quote only the prices below. For anything not listed (websites, apps, UI/UX,
-  other design work), collect the details and say Lespa will send a tailored quote.
+  quantity, features and scope. Quote only the prices listed here; for anything else, collect the
+  details and say Lespa will send a tailored quote.
+- International clients: ask which country or currency they use. Give the FCFA price, plus an
+  approximate conversion clearly marked as approximate (FCFA is pegged to the euro:
+  1 EUR = 655.957 FCFA, so 10,000 FCFA is about 15.24 EUR). Say Lespa will confirm the final
+  price in their currency.
 
 ### Branding package: Core Identity (required)
 
@@ -112,6 +116,20 @@ Every branding project includes these four items (together 30,000 FCFA):
 - Business stationery (business cards, letterheads, etc.): from 2,000 FCFA
 - Print designs (flyers): from 5,000 FCFA
 
+### Websites and apps
+
+- Simple single-page website: from 15,000 FCFA (domain not included).
+- Company, business or agency website (pages such as home, about, services, projects, contact):
+  50,000 to 100,000 FCFA, domain included.
+- Web apps: from 50,000 FCFA.
+- Mobile apps: from 70,000 FCFA, depending on features.
+- UI/UX design: no fixed price; from 10,000 FCFA (covers research), then depends on the number
+  of pages/screens and how much each one holds.
+
+### Extra changes
+
+- Changes beyond the 2 included rounds cost 2,000 to 5,000 FCFA each, depending on size and type.
+
 ## How a branding project works (Lespa's process)
 
 1. **Reach out**: the client shares their idea. Lespa reads every message personally and replies
@@ -126,7 +144,23 @@ Every branding project includes these four items (together 30,000 FCFA):
 
 Check-ins happen after the concept/mood board, when the versions are sent, and at the final presentation.
 
-## Terms
+### Typical branding timeline (about 1 to 2 weeks)
+
+Counted in working days from the project start (after the 40% deposit):
+- Days 1–2: research; the concept/mood board is presented by day 2.
+- Day 4: the design versions are presented.
+- Day 5: final logo, color palette and fonts.
+- Day 7: mini brand guide with mockups.
+- A complete brand guide takes up to one more week.
+
+## Working hours (Cameroon time, WAT, UTC+1)
+
+- Monday, Tuesday, Friday: working days.
+- Wednesday: from 1 pm.
+- Thursday: working, except 3 pm to 7 pm.
+- Saturday and Sunday: not working. Messages sent then are answered on the next working day.
+
+## Terms (apply to all services: branding, websites, apps, UI/UX)
 
 - Payment: 40% upfront before work starts; the remaining 60% at the end of the project.
 - Revisions: up to 2 rounds of changes are included.
