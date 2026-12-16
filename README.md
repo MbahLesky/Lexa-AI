@@ -83,3 +83,7 @@ Lexa then answers private chats, remembers each conversation for an hour, and sa
 4. Webhook: callback `https://ai.iamlespa.com/api/meta/webhook`, the same verify token, fields `messages` and `messaging_postbacks`. Do it for Messenger and for Instagram.
 
 When Lespa replies to someone personally, Lexa stays quiet in that conversation for 12 hours.
+
+## WhatsApp
+
+Uses the WhatsApp Business Cloud API in the same Meta app. Add the WhatsApp use case, register the number, and set `WHATSAPP_TOKEN` (permanent System User token) and `WHATSAPP_PHONE_NUMBER_ID` in Vercel. In WhatsApp → Configuration, use the same webhook URL and verify token and subscribe to `messages`. People who want Lespa personally are sent to `WHATSAPP_HANDOFF_LINK` (default: the business number).

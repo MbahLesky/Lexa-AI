@@ -199,3 +199,26 @@ test("Meta: verifies webhook, checks signature, replies, and goes quiet after a 
     server.close();
   }
 });
+
+test("WhatsApp: answers a text, marks it read, and knows the sender's number", async () => {
+  const { createHmac } = await import("node:crypto");
+  const sent = [];
+  const send = async (body) => (sent.push(body), {});
+  const client = fakeClient([text("Hello from Lexa on WhatsApp")]);
+  const cfg = { ...config, provider: "claude", meta: { appSecret: "shh", verifyToken: "vt" }, whatsapp: { token: "t", phoneNumberId: "1", send, handoffLink: "https://wa.me/237679682626" }, leadsFile: "./data/test-wa.jsonl" };
+  const server = createApp({ cfg, client }).listen(0);
+  const raw = JSON.stringify({ object: "whatsapp_business_account", entry: [{ changes: [{ value: { contacts: [{ wa_id: "237600000000", profile: { name: "Ada" } }], messages: [{ id: "wamid.1", from: "237600000000", type: "text", text: { body: "Hi" } }] } }] }] });
+  const sig = "sha256=" + createHmac("sha256", "shh").update(raw).digest("hex");
+  try {
+    const r = await fetch(`http://localhost:${server.address().port}/api/meta/webhook`, { method: "POST", headers: { "content-type": "application/json", "x-hub-signature-256": sig }, body: raw });
+    assert.equal(r.status, 200);
+    assert.ok(sent.some((b) => b.status === "read" && b.message_id === "wamid.1"));
+    const out = sent.find((b) => b.type === "text");
+    assert.equal(out.to, "237600000000");
+    assert.equal(out.text.body, "Hello from Lexa on WhatsApp");
+    assert.match(client.calls[0].system[0].text, /\+237600000000/);
+    assert.match(client.calls[0].system[0].text, /wa\.me\/237679682626/);
+  } finally {
+    server.close();
+  }
+});

@@ -7,6 +7,7 @@ import { buildSystemPrompt } from "./prompt.js";
 import { reply, createClient } from "./chat.js";
 import { makeLeadSaver } from "./leads.js";
 import { geminiReply, createGeminiClient } from "./gemini.js";
+import { makeWhatsAppHandler, whatsappApi } from "./whatsapp.js";
 import { makeMetaHandler, metaApi, signatureValid } from "./meta.js";
 import { handleUpdate, makeHistory, secretMatches, telegramApi, webhookSecret, TG_ABOUT, TG_DESCRIPTION } from "./telegram.js";
 
@@ -154,6 +155,24 @@ export function createApp({ cfg = config, client } = {}) {
       })
     : null;
 
+  // Lexa on WhatsApp (needs WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID; same webhook and app secret).
+  const wa = cfg.whatsapp || {};
+  const waSend = wa.token && wa.phoneNumberId ? (wa.send ?? whatsappApi(wa.token, wa.phoneNumberId, { version: meta.graphVersion })) : null;
+  const waSaveLead = makeLeadSaver({ leadsFile: cfg.leadsFile, webhookUrl: cfg.leadWebhookUrl, channel: "whatsapp", email: cfg.leadEmail });
+  const waHandle = waSend
+    ? makeWhatsAppHandler({
+        send: waSend,
+        history: makeHistory(),
+        maxChars: cfg.maxCharsPerMessage,
+        limited: (key) => rateLimited(key),
+        handoffLink: wa.handoffLink,
+        answer: async (messages, extraSystem) => {
+          const result = await answer({ client: getClient(), model, system: `${system}\n\n${extraSystem}`, messages, saveLead: waSaveLead });
+          return result.text;
+        },
+      })
+    : null;
+
   // Meta calls this once to confirm the webhook belongs to us.
   app.get("/api/meta/webhook", (req, res) => {
     const ok = meta.verifyToken && req.query["hub.mode"] === "subscribe" && req.query["hub.verify_token"] === meta.verifyToken;
@@ -163,15 +182,19 @@ export function createApp({ cfg = config, client } = {}) {
   });
 
   app.post("/api/meta/webhook", async (req, res) => {
-    if (!metaHandle) return res.sendStatus(404);
-    const events = (req.body?.entry || []).reduce((n, e) => n + (e.messaging?.length || 0), 0);
+    if (!metaHandle && !waHandle) return res.sendStatus(404);
+    const events = (req.body?.entry || []).reduce((n, e) => n + (e.messaging?.length || 0) + (e.changes?.length || 0), 0);
     if (!signatureValid(meta.appSecret, req.rawBody, req.get("x-hub-signature-256"))) {
       console.warn(`Meta webhook: bad signature (object=${req.body?.object}). Check META_APP_SECRET.`);
       return res.sendStatus(401);
     }
     console.log(`Meta webhook: object=${req.body?.object} events=${events}`);
     try {
-      await metaHandle(req.body);
+      if (req.body?.object === "whatsapp_business_account") {
+        if (waHandle) await waHandle(req.body);
+      } else if (metaHandle) {
+        await metaHandle(req.body);
+      }
     } catch (err) {
       console.error("Meta error:", err?.message);
     }

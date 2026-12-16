@@ -34,6 +34,13 @@ export const config = {
     verifyToken: process.env.META_VERIFY_TOKEN || "",
     graphVersion: process.env.META_GRAPH_VERSION || "v24.0",
   },
+  // WhatsApp Business Cloud API (Lexa's number). Uses the Meta app's secret and verify token.
+  whatsapp: {
+    token: process.env.WHATSAPP_TOKEN || "",
+    phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || "",
+    // Where Lexa sends people who want Lespa personally.
+    handoffLink: process.env.WHATSAPP_HANDOFF_LINK || "https://wa.me/237679682626",
+  },
   // Abuse limits.
   maxMessagesPerConversation: 30,
   maxCharsPerMessage: 2000,
