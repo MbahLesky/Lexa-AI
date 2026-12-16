@@ -7,6 +7,7 @@ import { buildSystemPrompt } from "./prompt.js";
 import { reply, createClient } from "./chat.js";
 import { makeLeadSaver } from "./leads.js";
 import { geminiReply, createGeminiClient } from "./gemini.js";
+import { makeMetaHandler, metaApi, signatureValid } from "./meta.js";
 import { handleUpdate, makeHistory, secretMatches, telegramApi, webhookSecret, TG_ABOUT, TG_DESCRIPTION } from "./telegram.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -22,7 +23,8 @@ export function createApp({ cfg = config, client } = {}) {
   const saveLead = makeLeadSaver({ leadsFile: cfg.leadsFile, webhookUrl: cfg.leadWebhookUrl, channel: "website", email: cfg.leadEmail });
 
   app.set("trust proxy", true);
-  app.use(express.json({ limit: "100kb" }));
+  // Keep the raw body too: Meta signs it, and the signature must be checked on the exact bytes.
+  app.use(express.json({ limit: "100kb", verify: (req, _res, buf) => { req.rawBody = buf; } }));
 
   // Allow only Lespa's own websites to call the chat API from a browser.
   app.use("/api", (req, res, next) => {
@@ -130,6 +132,45 @@ export function createApp({ cfg = config, client } = {}) {
       console.error("Telegram setup failed:", err?.message);
       res.status(502).json({ ok: false, error: "Telegram setup failed. Check the bot token." });
     }
+  });
+
+  // Lexa on Facebook Messenger and Instagram (needs META_PAGE_TOKEN, META_APP_SECRET, META_VERIFY_TOKEN).
+  const meta = cfg.meta || {};
+  const metaSend = meta.pageToken ? (meta.send ?? metaApi(meta.pageToken, { version: meta.graphVersion })) : null;
+  const metaSavers = {
+    messenger: makeLeadSaver({ leadsFile: cfg.leadsFile, webhookUrl: cfg.leadWebhookUrl, channel: "messenger", email: cfg.leadEmail }),
+    instagram: makeLeadSaver({ leadsFile: cfg.leadsFile, webhookUrl: cfg.leadWebhookUrl, channel: "instagram", email: cfg.leadEmail }),
+  };
+  const metaHandle = metaSend
+    ? makeMetaHandler({
+        send: metaSend,
+        history: makeHistory(),
+        maxChars: cfg.maxCharsPerMessage,
+        limited: (key) => rateLimited(key),
+        answer: async (channel, messages, extraSystem) => {
+          const result = await answer({ client: getClient(), model, system: `${system}\n\n${extraSystem}`, messages, saveLead: metaSavers[channel] });
+          return result.text;
+        },
+      })
+    : null;
+
+  // Meta calls this once to confirm the webhook belongs to us.
+  app.get("/api/meta/webhook", (req, res) => {
+    const ok = meta.verifyToken && req.query["hub.mode"] === "subscribe" && req.query["hub.verify_token"] === meta.verifyToken;
+    if (!ok) return res.sendStatus(403);
+    res.type("text/plain").send(String(req.query["hub.challenge"] ?? ""));
+  });
+
+  app.post("/api/meta/webhook", async (req, res) => {
+    if (!metaHandle) return res.sendStatus(404);
+    if (!signatureValid(meta.appSecret, req.rawBody, req.get("x-hub-signature-256"))) return res.sendStatus(401);
+    try {
+      await metaHandle(req.body);
+    } catch (err) {
+      console.error("Meta error:", err?.message);
+    }
+    // Always 200, so Meta does not resend the same message.
+    res.sendStatus(200);
   });
 
   // The chat widget and the assistant's own page (e.g. iamlespa.com/ai).

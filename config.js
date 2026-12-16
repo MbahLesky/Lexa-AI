@@ -27,6 +27,13 @@ export const config = {
   telegramBotToken: process.env.TELEGRAM_BOT_TOKEN || "",
   // This server's public address, used to register the Telegram webhook.
   publicUrl: (process.env.PUBLIC_URL || "https://ai.iamlespa.com").replace(/\/$/, ""),
+  // Facebook Messenger and Instagram, through one Meta app.
+  meta: {
+    pageToken: process.env.META_PAGE_TOKEN || "",
+    appSecret: process.env.META_APP_SECRET || "",
+    verifyToken: process.env.META_VERIFY_TOKEN || "",
+    graphVersion: process.env.META_GRAPH_VERSION || "v24.0",
+  },
   // Abuse limits.
   maxMessagesPerConversation: 30,
   maxCharsPerMessage: 2000,

@@ -158,3 +158,44 @@ test("Telegram: long replies are split under the limit", async () => {
   const parts = splitMessage("word ".repeat(2000), 4000);
   assert.ok(parts.length >= 3 && parts.every((p) => p.length <= 4000));
 });
+
+test("Meta: verifies webhook, checks signature, replies, and goes quiet after a human reply", async () => {
+  const { createHmac } = await import("node:crypto");
+  const sent = [];
+  let n = 0;
+  const send = async (body) => (sent.push(body), body.message ? { message_id: `bot-${++n}` } : {});
+  const client = fakeClient([text("Hi from Lexa on Messenger"), text("IG answer")]);
+  const meta = { pageToken: "pt", appSecret: "shh", verifyToken: "vt", send };
+  const app = createApp({ cfg: { ...config, provider: "claude", meta, leadsFile: "./data/test-meta.jsonl" }, client });
+  const server = app.listen(0);
+  const base = `http://localhost:${server.address().port}`;
+  const post = (obj, secret = "shh") => {
+    const raw = JSON.stringify(obj);
+    const sig = "sha256=" + createHmac("sha256", secret).update(raw).digest("hex");
+    return fetch(`${base}/api/meta/webhook`, { method: "POST", headers: { "content-type": "application/json", "x-hub-signature-256": sig }, body: raw });
+  };
+  const msg = (object, user, mid, t) => ({ object, entry: [{ messaging: [{ sender: { id: user }, recipient: { id: "page" }, message: { mid, text: t } }] }] });
+  try {
+    const v = await fetch(`${base}/api/meta/webhook?hub.mode=subscribe&hub.verify_token=vt&hub.challenge=123`);
+    assert.equal(await v.text(), "123");
+    assert.equal((await fetch(`${base}/api/meta/webhook?hub.mode=subscribe&hub.verify_token=no&hub.challenge=1`)).status, 403);
+    assert.equal((await post(msg("page", "u1", "m1", "hi"), "wrong")).status, 401);
+
+    await post(msg("page", "u1", "m1", "hi"));
+    await post(msg("page", "u1", "m1", "hi")); // duplicate delivery is ignored
+    const texts = () => sent.filter((b) => b.message).map((b) => b.message.text);
+    assert.deepEqual(texts(), ["Hi from Lexa on Messenger"]);
+    assert.match(client.calls[0].system[0].text, /Facebook Messenger/);
+
+    // Lespa replies personally (an echo Lexa did not send): Lexa stays quiet for u1.
+    await post({ object: "page", entry: [{ messaging: [{ sender: { id: "page" }, recipient: { id: "u1" }, message: { mid: "human-1", is_echo: true, text: "Lespa here" } }] }] });
+    await post(msg("page", "u1", "m2", "thanks"));
+    assert.equal(texts().length, 1);
+
+    await post(msg("instagram", "u2", "m3", "price?"));
+    assert.deepEqual(texts().slice(-1), ["IG answer"]);
+    assert.match(client.calls[1].system[0].text, /Instagram/);
+  } finally {
+    server.close();
+  }
+});

@@ -74,3 +74,12 @@ npm test                              # tests use a fake Claude, so they cost no
 3. Open `https://ai.iamlespa.com/api/telegram/setup` once. It connects the bot to Lexa and replies with the bot's @name.
 
 Lexa then answers private chats, remembers each conversation for an hour, and saves leads with channel `telegram`.
+
+## Messenger and Instagram
+
+1. Instagram: Professional account, linked to the Facebook Page, with Settings → Messages and story replies → Message controls → Connected tools → **Allow access to messages** on.
+2. Meta app (developers.facebook.com) with the **Engage with customers on Messenger** use case, plus `instagram_basic` and `instagram_manage_messages`. Connect the Page and generate its token.
+3. Vercel env vars (Sensitive): `META_PAGE_TOKEN`, `META_APP_SECRET` (App settings → Basic), `META_VERIFY_TOKEN` (any phrase). Redeploy.
+4. Webhook: callback `https://ai.iamlespa.com/api/meta/webhook`, the same verify token, fields `messages` and `messaging_postbacks`. Do it for Messenger and for Instagram.
+
+When Lespa replies to someone personally, Lexa stays quiet in that conversation for 12 hours.
