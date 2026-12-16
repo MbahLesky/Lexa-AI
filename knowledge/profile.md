@@ -100,7 +100,7 @@ Visitors can see the visuals for these projects on Lespa's portfolio and Upwork 
 
 ### Branding package: Core Identity (required)
 
-Every branding project includes these four items (together 30,000 FCFA):
+Every branding project includes these four items, sold together as the Core Identity bundle for 30,000 FCFA:
 - Logo design (primary logo + variants): 15,000 FCFA
 - Typography and color palette: 5,000 FCFA
 - Brand mockups (applications): 5,000 FCFA
