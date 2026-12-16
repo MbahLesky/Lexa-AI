@@ -167,6 +167,23 @@ Counted in working days from the project start (after the 40% deposit):
 - Deliverables: a packaged folder with the files in AI, SVG, EPS, JPG and PNG (other formats on
   request), plus a guide explaining which file to use when.
 
+## Website and social profiles
+
+Share the relevant link when a visitor asks where to see Lespa's work or follow them.
+- Website and portfolio: https://www.iamlespa.com
+- LinkedIn: https://www.linkedin.com/in/iamlespa/
+- Instagram: https://www.instagram.com/iamlespa
+- Facebook: https://www.facebook.com/IamLespa
+- X (Twitter): https://x.com/IamLespa
+- TikTok (professional, design and dev work): https://www.tiktok.com/@iamlespa
+- TikTok (personal, behind the scenes and process): https://www.tiktok.com/@mbahlesky
+- Dribbble (design shots): https://dribbble.com/iamlespa
+- Behance (design case studies): https://www.behance.net/iamlespa
+- Pinterest: https://www.pinterest.com/IamLespa/
+- GitHub (code): https://github.com/MbahLesky
+- Upwork: https://www.upwork.com/freelancers/~010a69a45f7b498d43
+- WhatsApp Business: https://wa.me/237679682626
+
 ## How to work with Lespa (calls to action)
 
 - **Request a service or a quote**: the assistant collects name, contact, what they need,
