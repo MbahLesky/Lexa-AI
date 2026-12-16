@@ -233,11 +233,13 @@ export function createApp({ cfg = config, client } = {}) {
       const scopes = dbg.data?.granular_scopes || [];
       out.tokenScopes = scopes.map((s) => s.scope);
       out.tokenExpires = dbg.data?.expires_at === 0 ? "never" : dbg.data?.expires_at;
-      const wabas = [...new Set(scopes.filter((s) => s.scope.startsWith("whatsapp_business")).flatMap((s) => s.target_ids || []))];
+      const fromQuery = /^\d{6,20}$/.test(String(req.query.waba || "")) ? [String(req.query.waba)] : [];
+      const wabas = [...new Set([...fromQuery, ...scopes.filter((s) => s.scope.startsWith("whatsapp_business")).flatMap((s) => s.target_ids || [])])];
       out.accounts = [];
       for (const id of wabas) {
         const sub = await call(`${id}/subscribed_apps`, { method: "POST" });
-        out.accounts.push({ id, subscribed: Boolean(sub.success), error: sub.error?.message });
+        const list = await call(`${id}/subscribed_apps`);
+        out.accounts.push({ id, subscribed: Boolean(sub.success), error: sub.error?.message, apps: (list.data || []).map((a) => a.whatsapp_business_api_data?.name || a.name) });
       }
     } catch (err) {
       out.error = err.message;
