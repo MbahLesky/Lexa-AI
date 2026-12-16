@@ -1,5 +1,6 @@
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
+import { renderLeadHtml, kindLabel } from "./lead-email.js";
 
 // The tool Claude can call when a visitor wants to work with Lespa.
 export const saveLeadTool = {
@@ -45,7 +46,8 @@ export async function emailLead(lead, { apiKey, to, from, fetchImpl = fetch }) {
     body: JSON.stringify({
       from,
       to: [to],
-      subject: `New lead from Lexa: ${lead.name} (${lead.kind})`,
+      subject: `New lead from Lexa: ${lead.name} (${kindLabel(lead.kind)})`,
+      html: renderLeadHtml(lead),
       text: lines.join("\n"),
       ...(lead.contact.includes("@") ? { reply_to: lead.contact } : {}),
     }),

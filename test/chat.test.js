@@ -115,4 +115,10 @@ test("emails a lead through Resend when configured", async () => {
   assert.deepEqual(body.to, ["x@y.z"]);
   assert.equal(body.reply_to, "ada@example.com");
   assert.match(body.text, /Need: Logo/);
+  assert.match(body.html, /New lead: Ada/);
+  assert.match(body.html, /mailto:ada@example.com/);
+  const { renderLeadHtml } = await import("../lead-email.js");
+  const html = renderLeadHtml({ ...lead, name: "<b>x</b>", contact: "+237 6 79 69 26 26" });
+  assert.ok(!html.includes("<b>x</b>"));
+  assert.match(html, /wa\.me\/237679692626/);
 });
