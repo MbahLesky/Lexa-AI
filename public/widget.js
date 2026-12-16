@@ -20,7 +20,7 @@
 .la-panel{position:fixed;right:20px;bottom:92px;z-index:2147483000;width:min(380px,calc(100vw - 32px));height:min(560px,calc(100vh - 120px));display:none;flex-direction:column;background:#0b1220;color:#e6eef6;border:1px solid rgba(255,255,255,.08);border-radius:16px;overflow:hidden;box-shadow:0 16px 48px rgba(0,0,0,.45);font:14px/1.5 Poppins,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}\
 .la-panel.la-open{display:flex}\
 .la-head{display:flex;align-items:center;gap:10px;padding:14px 16px;background:#0f1720;border-bottom:1px solid rgba(255,255,255,.06)}\
-.la-avatar{width:34px;height:34px;border-radius:50%;background:#6ee7b7;color:#0f1720;display:flex;align-items:center;justify-content:center;font-weight:700}\
+.la-avatar{width:34px;height:34px;border-radius:50%;display:block;flex-shrink:0}\
 .la-title{font-weight:600}.la-sub{font-size:12px;color:#94a3b8}\
 .la-close{margin-left:auto;background:none;border:0;color:#94a3b8;font-size:22px;cursor:pointer;line-height:1}\
 .la-log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}\
@@ -71,7 +71,7 @@
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-label", "Chat with " + name);
     var head = el("div", "la-head");
-    var avatar = el("div", "la-avatar", name.charAt(0));
+    var avatar = document.createElement("img"); avatar.className = "la-avatar"; avatar.src = API + "/lexa-icon.svg"; avatar.alt = "";
     var titles = el("div");
     var title = el("div", "la-title", name + " for Lespa");
     titles.appendChild(title);
@@ -158,7 +158,7 @@
     // Pick up the configured name from the server.
     fetch(API + "/api/health").then(function (r) { return r.json(); }).then(function (d) {
       if (d && d.name && d.name !== name) {
-        name = d.name; title.textContent = name + " for Lespa"; avatar.textContent = name.charAt(0);
+        name = d.name; title.textContent = name + " for Lespa";
         panel.setAttribute("aria-label", "Chat with " + name);
         if (!history.length) { log.innerHTML = ""; greet(); }
       }
