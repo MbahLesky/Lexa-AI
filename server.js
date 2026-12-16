@@ -7,6 +7,7 @@ import { buildSystemPrompt } from "./prompt.js";
 import { reply, createClient } from "./chat.js";
 import { makeLeadSaver } from "./leads.js";
 import { geminiReply, createGeminiClient } from "./gemini.js";
+import { handleUpdate, makeHistory, secretMatches, telegramApi, webhookSecret } from "./telegram.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -78,6 +79,55 @@ export function createApp({ cfg = config, client } = {}) {
     } catch (err) {
       console.error("Chat error:", err?.status, err?.message);
       res.status(502).json({ error: "The assistant is unavailable right now. Please message Lespa on WhatsApp: https://wa.me/237679682626" });
+    }
+  });
+
+  // Lexa on Telegram (needs TELEGRAM_BOT_TOKEN).
+  const tgToken = cfg.telegramBotToken;
+  const tgApi = tgToken ? (cfg.telegramApi ?? telegramApi(tgToken)) : null;
+  const tgHistory = makeHistory();
+  const tgSaveLead = makeLeadSaver({ leadsFile: cfg.leadsFile, webhookUrl: cfg.leadWebhookUrl, channel: "telegram", email: cfg.leadEmail });
+
+  app.post("/api/telegram/webhook", async (req, res) => {
+    if (!tgApi) return res.sendStatus(404);
+    if (!secretMatches(tgToken, req.get("x-telegram-bot-api-secret-token"))) return res.sendStatus(401);
+    const chatId = req.body?.message?.chat?.id;
+    try {
+      if (chatId && rateLimited(`tg:${chatId}`)) {
+        await tgApi("sendMessage", { chat_id: chatId, text: "You're sending messages quickly. Please wait a minute and try again." });
+      } else {
+        await handleUpdate(req.body, {
+          api: tgApi,
+          history: tgHistory,
+          maxChars: cfg.maxCharsPerMessage,
+          answer: async (messages, extraSystem) => {
+            const result = await answer({ client: getClient(), model, system: `${system}\n\n${extraSystem}`, messages, saveLead: tgSaveLead });
+            return result.text;
+          },
+        });
+      }
+    } catch (err) {
+      console.error("Telegram error:", err?.message);
+      if (chatId) await tgApi("sendMessage", { chat_id: chatId, text: "Sorry, I'm unavailable right now. Please message Lespa on WhatsApp: https://wa.me/237679682626" }).catch(() => {});
+    }
+    // Always 200, so Telegram does not resend the same message.
+    res.sendStatus(200);
+  });
+
+  // Points the bot at this server. Safe to call again: it only ever sets this fixed URL.
+  app.get("/api/telegram/setup", async (req, res) => {
+    if (!tgApi) return res.status(404).json({ ok: false, error: "TELEGRAM_BOT_TOKEN is not set." });
+    if (rateLimited(`setup:${req.ip}`)) return res.sendStatus(429);
+    try {
+      const url = `${cfg.publicUrl}/api/telegram/webhook`;
+      await tgApi("setWebhook", { url, secret_token: webhookSecret(tgToken), allowed_updates: ["message"], drop_pending_updates: true });
+      await tgApi("setMyCommands", { commands: [{ command: "start", description: "Start over" }] });
+      await tgApi("setMyDescription", { description: "Lexa is Lespa's AI assistant. Ask about branding, websites, apps, prices and process, or share your project. / Lexa est l'assistante IA de Lespa." }).catch(() => {});
+      const me = await tgApi("getMe", {});
+      res.json({ ok: true, bot: `@${me.username}`, webhook: url });
+    } catch (err) {
+      console.error("Telegram setup failed:", err?.message);
+      res.status(502).json({ ok: false, error: "Telegram setup failed. Check the bot token." });
     }
   });
 

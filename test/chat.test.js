@@ -122,3 +122,39 @@ test("emails a lead through Resend when configured", async () => {
   assert.ok(!html.includes("<b>x</b>"));
   assert.match(html, /wa\.me\/237679692626/);
 });
+
+test("Telegram: webhook checks the secret, answers, and remembers the chat", async () => {
+  const { webhookSecret } = await import("../telegram.js");
+  const sent = [];
+  const api = async (method, body) => (sent.push({ method, body }), method === "getMe" ? { username: "LexaBot" } : true);
+  const client = fakeClient([text("Hello from Lexa"), text("Second answer")]);
+  const app = createApp({ cfg: { ...config, provider: "claude", telegramBotToken: "123:abc", telegramApi: api, leadsFile: "./data/test-tg.jsonl" }, client });
+  const server = app.listen(0);
+  const base = `http://localhost:${server.address().port}`;
+  const post = (body, secret) =>
+    fetch(`${base}/api/telegram/webhook`, { method: "POST", headers: { "content-type": "application/json", ...(secret ? { "x-telegram-bot-api-secret-token": secret } : {}) }, body: JSON.stringify(body) });
+  const update = (t) => ({ message: { chat: { id: 42, type: "private" }, from: { first_name: "Ada", username: "ada" }, text: t } });
+  try {
+    assert.equal((await post(update("hi"), "wrong")).status, 401);
+    const secret = webhookSecret("123:abc");
+    assert.equal((await post(update("/start"), secret)).status, 200);
+    assert.match(sent.find((s) => s.method === "sendMessage").body.text, /I'm Lexa/);
+    await post(update("What do you do?"), secret);
+    await post(update("And prices?"), secret);
+    const replies = sent.filter((s) => s.method === "sendMessage").map((s) => s.body.text);
+    assert.deepEqual(replies.slice(-2), ["Hello from Lexa", "Second answer"]);
+    assert.equal(client.calls[1].messages.length, 3); // remembers the earlier turn
+    assert.match(client.calls[0].system[0].text, /Telegram username is @ada/);
+    const setup = await (await fetch(`${base}/api/telegram/setup`)).json();
+    assert.equal(setup.bot, "@LexaBot");
+    assert.equal(sent.find((s) => s.method === "setWebhook").body.secret_token, secret);
+  } finally {
+    server.close();
+  }
+});
+
+test("Telegram: long replies are split under the limit", async () => {
+  const { splitMessage } = await import("../telegram.js");
+  const parts = splitMessage("word ".repeat(2000), 4000);
+  assert.ok(parts.length >= 3 && parts.every((p) => p.length <= 4000));
+});

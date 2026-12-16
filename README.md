@@ -66,3 +66,11 @@ npm test                              # tests use a fake Claude, so they cost no
 - **Change tone or rules:** edit `prompt.js`.
 - **See leads:** `data/leads.jsonl` on the server, or set `LEAD_WEBHOOK_URL` to get them
   sent to email or WhatsApp through Make, Zapier or n8n.
+
+## Telegram
+
+1. In Telegram, message @BotFather, send `/newbot`, and copy the token.
+2. In Vercel (lexa-ai → Settings → Environment Variables) add `TELEGRAM_BOT_TOKEN` (Sensitive) and redeploy.
+3. Open `https://ai.iamlespa.com/api/telegram/setup` once. It connects the bot to Lexa and replies with the bot's @name.
+
+Lexa then answers private chats, remembers each conversation for an hour, and saves leads with channel `telegram`.

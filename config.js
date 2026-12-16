@@ -23,6 +23,10 @@ export const config = {
   },
   // On Vercel only /tmp is writable, and it is temporary: use LEAD_WEBHOOK_URL to keep leads.
   leadsFile: process.env.LEADS_FILE || (process.env.VERCEL ? "/tmp/leads.jsonl" : "./data/leads.jsonl"),
+  // Telegram bot token from @BotFather. Leave empty to turn Telegram off.
+  telegramBotToken: process.env.TELEGRAM_BOT_TOKEN || "",
+  // This server's public address, used to register the Telegram webhook.
+  publicUrl: (process.env.PUBLIC_URL || "https://ai.iamlespa.com").replace(/\/$/, ""),
   // Abuse limits.
   maxMessagesPerConversation: 30,
   maxCharsPerMessage: 2000,
