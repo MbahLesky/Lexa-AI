@@ -40,6 +40,10 @@ export const config = {
     phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || "",
     // Where Lexa sends people who want Lespa personally.
     handoffLink: process.env.WHATSAPP_HANDOFF_LINK || "https://wa.me/237679682626",
+    // Lexa sends Lespa a WhatsApp alert here for every new lead (digits only). Set to "off" to stop.
+    leadAlertTo: process.env.LEAD_WHATSAPP_TO || "237679682626",
+    // The WhatsApp Business Account that owns Lexa's number (used to create the alert template).
+    wabaId: process.env.WHATSAPP_WABA_ID || "4941595066069301",
   },
   // Abuse limits.
   maxMessagesPerConversation: 30,

@@ -5,6 +5,7 @@ import { reply } from "../chat.js";
 import { makeLeadSaver } from "../leads.js";
 import { createApp } from "../server.js";
 import { config } from "../config.js";
+import { kindLabel as kindLabelFor } from "../lead-email.js";
 
 // A fake Claude client that returns scripted responses, so tests cost nothing.
 function fakeClient(responses) {
@@ -221,4 +222,32 @@ test("WhatsApp: answers a text, marks it read, and knows the sender's number", a
   } finally {
     server.close();
   }
+});
+
+test("whatsappLead sends Lespa a template alert with clean parameters", async () => {
+  const { whatsappLead, LEAD_TEMPLATE_NAME } = await import("../leads.js");
+  const sent = [];
+  const ok = await whatsappLead(
+    { name: "Ada\nBello", kind: "project", need: "A logo", contact: "ada@example.com", budget: "", timeline: "2 weeks", channel: "website" },
+    { send: async (b) => sent.push(b), to: "237679682626" },
+  );
+  assert.equal(ok, true);
+  assert.equal(sent[0].to, "237679682626");
+  assert.equal(sent[0].template.name, LEAD_TEMPLATE_NAME);
+  const texts = sent[0].template.components[0].parameters.map((p) => p.text);
+  assert.deepEqual(texts, ["the website", "Ada Bello", kindLabelFor("project"), "A logo", "ada@example.com", "-", "2 weeks"]);
+  assert.equal(await whatsappLead({}, { send: null, to: "1" }), false);
+});
+
+test("Lexa does not chat with Lespa's own alert number on WhatsApp", async () => {
+  const { makeWhatsAppHandler } = await import("../whatsapp.js");
+  const sent = [];
+  let asked = 0;
+  const handle = makeWhatsAppHandler({
+    send: async (b) => sent.push(b), history: { get: () => [], set: () => {} },
+    answer: async () => { asked++; return "hi"; }, ownerNumber: "237679682626", handoffLink: "x",
+  });
+  await handle({ object: "whatsapp_business_account", entry: [{ changes: [{ value: { messages: [{ id: "w9", from: "237679682626", type: "text", text: { body: "ok" } }] } }] }] });
+  assert.equal(asked, 0);
+  assert.ok(sent.every((b) => b.status === "read"));
 });

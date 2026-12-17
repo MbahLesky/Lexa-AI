@@ -87,3 +87,11 @@ When Lespa replies to someone personally, Lexa stays quiet in that conversation 
 ## WhatsApp
 
 Uses the WhatsApp Business Cloud API in the same Meta app. Add the WhatsApp use case, register the number, and set `WHATSAPP_TOKEN` (permanent System User token) and `WHATSAPP_PHONE_NUMBER_ID` in Vercel. In WhatsApp → Configuration, use the same webhook URL and verify token and subscribe to `messages`. People who want Lespa personally are sent to `WHATSAPP_HANDOFF_LINK` (default: the business number).
+
+### WhatsApp lead alerts
+
+Every new lead (from any channel) is also sent as a WhatsApp message from Lexa's number to
+`LEAD_WHATSAPP_TO` (default: Lespa's business number). It uses the Meta template `lexa_new_lead`:
+open `/api/whatsapp/template-setup` once to create it, then wait for Meta to approve it. The
+WhatsApp Business Account needs a payment method, because Meta charges a small fee for
+business-initiated template messages. Lexa does not chat with the alert number.

@@ -15,7 +15,7 @@ export function whatsappApi(token, phoneNumberId, { version = "v24.0", fetchImpl
   };
 }
 
-export function makeWhatsAppHandler({ send, history, answer, maxChars = 2000, limited = () => false, handoffLink }) {
+export function makeWhatsAppHandler({ send, history, answer, maxChars = 2000, limited = () => false, handoffLink, ownerNumber = "" }) {
   const seen = new Set();
 
   const reply = async (to, text) => {
@@ -37,6 +37,8 @@ export function makeWhatsAppHandler({ send, history, answer, maxChars = 2000, li
           seen.add(msg.id);
           if (seen.size > 2000) seen.delete(seen.values().next().value);
           send({ status: "read", message_id: msg.id }).catch(() => {});
+          // Lespa's own business number receives lead alerts here; Lexa does not chat with it.
+          if (ownerNumber && from === ownerNumber) continue;
 
           if (limited(`wa:${from}`)) {
             await reply(from, "You're sending messages quickly. Please wait a minute and try again.");

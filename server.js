@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { config } from "./config.js";
 import { buildSystemPrompt } from "./prompt.js";
 import { reply, createClient } from "./chat.js";
-import { makeLeadSaver } from "./leads.js";
+import { makeLeadSaver, LEAD_TEMPLATE } from "./leads.js";
 import { geminiReply, createGeminiClient } from "./gemini.js";
 import { makeWhatsAppHandler, whatsappApi } from "./whatsapp.js";
 import { makeMetaHandler, metaApi, signatureValid } from "./meta.js";
@@ -21,7 +21,13 @@ export function createApp({ cfg = config, client } = {}) {
   const model = useGemini ? cfg.geminiModel : cfg.model;
   const app = express();
   const system = buildSystemPrompt(cfg.assistantName);
-  const saveLead = makeLeadSaver({ leadsFile: cfg.leadsFile, webhookUrl: cfg.leadWebhookUrl, channel: "website", email: cfg.leadEmail });
+  // WhatsApp (Lexa's number). Also used to alert Lespa about new leads.
+  const wa = cfg.whatsapp || {};
+  const waSend = wa.token && wa.phoneNumberId ? (wa.send ?? whatsappApi(wa.token, wa.phoneNumberId, { version: cfg.meta?.graphVersion })) : null;
+  const alertTo = /^\d{6,20}$/.test(String(wa.leadAlertTo || "")) ? String(wa.leadAlertTo) : "";
+  const newSaver = (channel) =>
+    makeLeadSaver({ leadsFile: cfg.leadsFile, webhookUrl: cfg.leadWebhookUrl, channel, email: cfg.leadEmail, whatsapp: { send: waSend, to: alertTo } });
+  const saveLead = newSaver("website");
 
   app.set("trust proxy", true);
   // Keep the raw body too: Meta signs it, and the signature must be checked on the exact bytes.
@@ -89,7 +95,7 @@ export function createApp({ cfg = config, client } = {}) {
   const tgToken = cfg.telegramBotToken;
   const tgApi = tgToken ? (cfg.telegramApi ?? telegramApi(tgToken)) : null;
   const tgHistory = makeHistory();
-  const tgSaveLead = makeLeadSaver({ leadsFile: cfg.leadsFile, webhookUrl: cfg.leadWebhookUrl, channel: "telegram", email: cfg.leadEmail });
+  const tgSaveLead = newSaver("telegram");
 
   app.post("/api/telegram/webhook", async (req, res) => {
     if (!tgApi) return res.sendStatus(404);
@@ -139,8 +145,8 @@ export function createApp({ cfg = config, client } = {}) {
   const meta = cfg.meta || {};
   const metaSend = meta.pageToken ? (meta.send ?? metaApi(meta.pageToken, { version: meta.graphVersion })) : null;
   const metaSavers = {
-    messenger: makeLeadSaver({ leadsFile: cfg.leadsFile, webhookUrl: cfg.leadWebhookUrl, channel: "messenger", email: cfg.leadEmail }),
-    instagram: makeLeadSaver({ leadsFile: cfg.leadsFile, webhookUrl: cfg.leadWebhookUrl, channel: "instagram", email: cfg.leadEmail }),
+    messenger: newSaver("messenger"),
+    instagram: newSaver("instagram"),
   };
   const metaHandle = metaSend
     ? makeMetaHandler({
@@ -156,9 +162,7 @@ export function createApp({ cfg = config, client } = {}) {
     : null;
 
   // Lexa on WhatsApp (needs WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID; same webhook and app secret).
-  const wa = cfg.whatsapp || {};
-  const waSend = wa.token && wa.phoneNumberId ? (wa.send ?? whatsappApi(wa.token, wa.phoneNumberId, { version: meta.graphVersion })) : null;
-  const waSaveLead = makeLeadSaver({ leadsFile: cfg.leadsFile, webhookUrl: cfg.leadWebhookUrl, channel: "whatsapp", email: cfg.leadEmail });
+  const waSaveLead = newSaver("whatsapp");
   const waHandle = waSend
     ? makeWhatsAppHandler({
         send: waSend,
@@ -166,6 +170,7 @@ export function createApp({ cfg = config, client } = {}) {
         maxChars: cfg.maxCharsPerMessage,
         limited: (key) => rateLimited(key),
         handoffLink: wa.handoffLink,
+        ownerNumber: alertTo,
         answer: async (messages, extraSystem) => {
           const result = await answer({ client: getClient(), model, system: `${system}\n\n${extraSystem}`, messages, saveLead: waSaveLead });
           return result.text;
@@ -245,6 +250,31 @@ export function createApp({ cfg = config, client } = {}) {
       out.error = err.message;
     }
     res.json(out);
+  });
+
+  // Creates the WhatsApp lead-alert template (if missing) and shows whether Meta approved it. Shows no secrets.
+  app.get("/api/whatsapp/template-setup", async (req, res) => {
+    if (!wa.token) return res.status(404).json({ ok: false, error: "WHATSAPP_TOKEN is not set." });
+    if (rateLimited(`watpl:${req.ip}`)) return res.sendStatus(429);
+    const waba = /^\d{6,20}$/.test(String(req.query.waba || "")) ? String(req.query.waba) : wa.wabaId;
+    if (!waba) return res.status(400).json({ ok: false, error: "Set WHATSAPP_WABA_ID or pass ?waba=ID." });
+    const url = `https://graph.facebook.com/${meta.graphVersion || "v24.0"}/${waba}/message_templates`;
+    const headers = { authorization: `Bearer ${wa.token}`, "content-type": "application/json" };
+    try {
+      const find = async () => (await (await fetch(`${url}?name=${LEAD_TEMPLATE.name}&fields=name,status,category,language,rejected_reason`, { headers })).json());
+      let found = await find();
+      if (found.error) return res.status(502).json({ ok: false, error: found.error.message });
+      let created = false;
+      if (!(found.data || []).length) {
+        const made = await (await fetch(url, { method: "POST", headers, body: JSON.stringify(LEAD_TEMPLATE) })).json();
+        if (made.error) return res.status(502).json({ ok: false, error: made.error.error_user_msg || made.error.message });
+        created = true;
+        found = await find();
+      }
+      res.json({ ok: true, created, alertTo: alertTo ? `+${alertTo}` : "off", templates: found.data || [] });
+    } catch (err) {
+      res.status(502).json({ ok: false, error: err.message });
+    }
   });
 
   // Health check for the Meta setup: is the Page token valid, and is the Page subscribed to this app?

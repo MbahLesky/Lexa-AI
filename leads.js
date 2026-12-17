@@ -56,7 +56,49 @@ export async function emailLead(lead, { apiKey, to, from, fetchImpl = fetch }) {
   return true;
 }
 
-export function makeLeadSaver({ leadsFile, webhookUrl, channel, email = {} }) {
+// WhatsApp alert template. Meta must approve it before it can be sent
+// (create it with GET /api/whatsapp/template-setup). Variables: channel, name, wants, need, contact, budget, timeline.
+export const LEAD_TEMPLATE_NAME = "lexa_new_lead";
+export const LEAD_TEMPLATE = {
+  name: LEAD_TEMPLATE_NAME,
+  language: "en",
+  category: "UTILITY",
+  components: [
+    {
+      type: "BODY",
+      text:
+        "Lexa has a new lead for you from {{1}}.\n\nName: {{2}}\nWants: {{3}}\nNeed: {{4}}\nContact: {{5}}\nBudget: {{6}}\nTimeline: {{7}}\n\nThe full details are also in your email.",
+      example: { body_text: [["the website", "Ada Bello", "a project", "A logo and brand identity for my bakery", "ada@example.com", "50,000 FCFA", "Two weeks"]] },
+    },
+  ],
+};
+
+// Template parameters cannot contain new lines, tabs or more than 4 spaces in a row, and cannot be empty.
+const clean = (v, max = 300) => String(v || "-").replace(/[\r\n\t]+/g, " ").replace(/ {2,}/g, " ").trim().slice(0, max) || "-";
+
+const CHANNEL_LABELS = { website: "the website", whatsapp: "WhatsApp", telegram: "Telegram", messenger: "Messenger", instagram: "Instagram" };
+
+// Send Lespa a WhatsApp alert about a new lead, from Lexa's number to Lespa's business number.
+export async function whatsappLead(lead, { send, to, template = LEAD_TEMPLATE_NAME, language = "en" } = {}) {
+  if (!send || !to) return false;
+  const params = [
+    CHANNEL_LABELS[lead.channel] || lead.channel,
+    lead.name,
+    kindLabel(lead.kind),
+    lead.need,
+    lead.contact,
+    lead.budget,
+    lead.timeline,
+  ].map((v) => ({ type: "text", text: clean(v) }));
+  await send({
+    to,
+    type: "template",
+    template: { name: template, language: { code: language }, components: [{ type: "body", parameters: params }] },
+  });
+  return true;
+}
+
+export function makeLeadSaver({ leadsFile, webhookUrl, channel, email = {}, whatsapp = {} }) {
   return async function saveLead(input) {
     const lead = { ...input, channel, received_at: new Date().toISOString() };
     await mkdir(path.dirname(leadsFile), { recursive: true });
@@ -66,6 +108,11 @@ export function makeLeadSaver({ leadsFile, webhookUrl, channel, email = {} }) {
       await emailLead(lead, email);
     } catch (err) {
       console.error("Lead email failed (lead is still logged):", err.message);
+    }
+    try {
+      await whatsappLead(lead, whatsapp);
+    } catch (err) {
+      console.error("Lead WhatsApp alert failed (lead is still logged):", err.message);
     }
     if (webhookUrl) {
       try {
