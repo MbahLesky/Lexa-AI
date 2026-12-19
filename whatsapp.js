@@ -30,6 +30,10 @@ export function makeWhatsAppHandler({ send, history, answer, maxChars = 2000, li
     for (const entry of body.entry || []) {
       for (const change of entry.changes || []) {
         const value = change.value || {};
+        for (const st of value.statuses || []) {
+          if (st.status === "failed") console.error(`WhatsApp delivery failed to +${st.recipient_id}: ${(st.errors || []).map((e) => `${e.code} ${e.title} ${e.error_data?.details || ""}`).join("; ")}`);
+          else console.log(`WhatsApp status: ${st.status} to +${st.recipient_id}`);
+        }
         const names = Object.fromEntries((value.contacts || []).map((c) => [c.wa_id, c.profile?.name]));
         for (const msg of value.messages || []) {
           const from = msg.from;

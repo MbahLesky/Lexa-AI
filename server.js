@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { config } from "./config.js";
 import { buildSystemPrompt } from "./prompt.js";
 import { reply, createClient } from "./chat.js";
-import { makeLeadSaver, LEAD_TEMPLATE } from "./leads.js";
+import { makeLeadSaver, LEAD_TEMPLATE, whatsappLead } from "./leads.js";
 import { geminiReply, createGeminiClient } from "./gemini.js";
 import { makeWhatsAppHandler, whatsappApi } from "./whatsapp.js";
 import { makeMetaHandler, metaApi, signatureValid } from "./meta.js";
@@ -272,6 +272,18 @@ export function createApp({ cfg = config, client } = {}) {
         found = await find();
       }
       res.json({ ok: true, created, alertTo: alertTo ? `+${alertTo}` : "off", templates: found.data || [] });
+    } catch (err) {
+      res.status(502).json({ ok: false, error: err.message });
+    }
+  });
+
+  // Sends one sample lead alert to Lespa's alert number, to test delivery. Shows no secrets.
+  app.get("/api/whatsapp/test-alert", async (req, res) => {
+    if (!waSend || !alertTo) return res.status(404).json({ ok: false, error: "WhatsApp or LEAD_WHATSAPP_TO is not set." });
+    if (rateLimited(`watest:${req.ip}`)) return res.sendStatus(429);
+    try {
+      await whatsappLead({ channel: "website", name: "Test lead", kind: "project", need: "This is a test alert from Lexa.", contact: "-", budget: "", timeline: "" }, { send: waSend, to: alertTo });
+      res.json({ ok: true, sentTo: `+${alertTo}`, note: "Accepted by Meta. Delivery result appears in the logs as 'WhatsApp status'." });
     } catch (err) {
       res.status(502).json({ ok: false, error: err.message });
     }
