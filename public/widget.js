@@ -28,6 +28,9 @@
 .la-bot{align-self:flex-start;background:rgba(255,255,255,.06);border-bottom-left-radius:4px}\
 .la-user{align-self:flex-end;background:#6ee7b7;color:#0f1720;border-bottom-right-radius:4px}\
 .la-msg a{color:inherit;text-decoration:underline}\
+.la-imgs{display:flex;flex-direction:column;gap:6px;max-width:85%;align-self:flex-start}\
+.la-imgs a{display:block;border-radius:12px;overflow:hidden;line-height:0}\
+.la-imgs img{width:100%;height:auto;display:block}\
 .la-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px}\
 .la-chip{background:none;border:1px solid rgba(110,231,183,.5);color:#6ee7b7;border-radius:999px;padding:5px 11px;font:inherit;font-size:12px;cursor:pointer}\
 .la-chip:hover{background:rgba(110,231,183,.1)}\
@@ -100,17 +103,27 @@
     panel.appendChild(head); panel.appendChild(log); panel.appendChild(chips); panel.appendChild(form); panel.appendChild(foot);
     document.body.appendChild(panel); document.body.appendChild(btn);
 
-    function add(role, text) {
+    function add(role, text, images) {
       var m = el("div", "la-msg " + (role === "user" ? "la-user" : "la-bot"));
-      renderText(m, text);
-      log.appendChild(m);
+      if (text) { renderText(m, text); log.appendChild(m); }
+      if (images && images.length) {
+        var box = el("div", "la-imgs");
+        images.forEach(function (img) {
+          if (!/^https:\/\//.test(img.url)) return;
+          var a = el("a"); a.href = /^https:\/\//.test(img.page) ? img.page : img.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+          var i = el("img"); i.src = img.url; i.alt = img.alt || ""; i.loading = "lazy";
+          i.onload = function () { log.scrollTop = log.scrollHeight; };
+          a.appendChild(i); box.appendChild(a);
+        });
+        log.appendChild(box);
+      }
       log.scrollTop = log.scrollHeight;
       return m;
     }
     function greet() {
       add("assistant", "Hi, I'm " + name + ", Lespa's assistant. I can tell you about Lespa's design and development work, or help you start a project. How can I help?");
     }
-    history.forEach(function (m) { add(m.role, m.content); });
+    history.forEach(function (m) { add(m.role, m.content, m.images); });
     if (!history.length) greet(); else chips.style.display = "none";
 
     function toggle(open) {
@@ -137,14 +150,15 @@
       fetch(API + "/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: history.slice(-20) }),
+        body: JSON.stringify({ messages: history.slice(-20).map(function (m) { return { role: m.role, content: m.content }; }) }),
       })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
         .then(function (res) {
           typing.remove();
           var text = res.ok ? res.d.reply : (res.d && res.d.error) || "Something went wrong.";
-          add("assistant", text);
-          if (res.ok) history.push({ role: "assistant", content: text });
+          var imgs = res.ok && Array.isArray(res.d.images) ? res.d.images.slice(0, 3) : [];
+          add("assistant", text, imgs);
+          if (res.ok) history.push({ role: "assistant", content: text || "(pictures)", images: imgs });
           else history.pop();
           sessionStorage.setItem(STORE, JSON.stringify(history));
         })

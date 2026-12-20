@@ -1,3 +1,4 @@
+import { extractImages } from "./images.js";
 import { createHash, timingSafeEqual } from "node:crypto";
 
 // Lexa on Telegram. Telegram sends each message to our webhook; we answer with sendMessage.
@@ -78,7 +79,7 @@ export function splitMessage(text, limit = 4000) {
 }
 
 // Handle one Telegram update. `answer` is (messages, extraSystem) => reply text.
-export async function handleUpdate(update, { api, history, answer, maxChars = 2000 }) {
+export async function handleUpdate(update, { api, history, answer, maxChars = 2000, baseUrl = "https://ai.iamlespa.com" }) {
   const msg = update?.message;
   if (!msg || msg.chat?.type !== "private") return { handled: false };
   const chatId = msg.chat.id;
@@ -105,8 +106,12 @@ export async function handleUpdate(update, { api, history, answer, maxChars = 20
   api("sendChatAction", { chat_id: chatId, action: "typing" }).catch(() => {});
   const reply = await answer(messages, extraSystem);
   history.set(chatId, [...messages, { role: "assistant", content: reply }]);
-  for (const part of splitMessage(reply)) {
+  const { text: replyText, images } = extractImages(reply, baseUrl);
+  for (const part of replyText ? splitMessage(replyText) : []) {
     await api("sendMessage", { chat_id: chatId, text: part, link_preview_options: { is_disabled: true } });
+  }
+  for (const img of images) {
+    await api("sendPhoto", { chat_id: chatId, photo: img.url, caption: `${img.alt}\n${img.page}` }).catch((e) => console.error("Telegram photo failed:", e.message));
   }
   return { handled: true };
 }

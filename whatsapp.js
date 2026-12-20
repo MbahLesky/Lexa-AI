@@ -1,4 +1,5 @@
 import { splitMessage } from "./telegram.js";
+import { extractImages } from "./images.js";
 
 // Lexa on WhatsApp, through the WhatsApp Business Cloud API (same Meta app and webhook as Messenger).
 
@@ -15,7 +16,7 @@ export function whatsappApi(token, phoneNumberId, { version = "v24.0", fetchImpl
   };
 }
 
-export function makeWhatsAppHandler({ send, history, answer, maxChars = 2000, limited = () => false, handoffLink, ownerNumber = "" }) {
+export function makeWhatsAppHandler({ send, history, answer, maxChars = 2000, limited = () => false, handoffLink, ownerNumber = "", baseUrl = "https://ai.iamlespa.com" }) {
   const seen = new Set();
 
   const reply = async (to, text) => {
@@ -65,7 +66,11 @@ export function makeWhatsAppHandler({ send, history, answer, maxChars = 2000, li
           const messages = [...history.get(key), { role: "user", content: text.slice(0, maxChars) }];
           const answerText = await answer(messages, extraSystem);
           history.set(key, [...messages, { role: "assistant", content: answerText }]);
-          await reply(from, answerText);
+          const { text: replyText, images } = extractImages(answerText, baseUrl);
+          if (replyText) await reply(from, replyText);
+          for (const img of images) {
+            await send({ to: from, type: "image", image: { link: img.url, caption: `${img.alt}\n${img.page}` } }).catch((e) => console.error("WhatsApp image failed:", e.message));
+          }
           handled++;
         }
       }

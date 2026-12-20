@@ -1,3 +1,4 @@
+import { extractImages } from "./images.js";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { splitMessage } from "./telegram.js";
 
@@ -50,7 +51,7 @@ export function makePause({ ms = 12 * 60 * 60 * 1000, now = Date.now } = {}) {
 
 const LIMITS = { messenger: 2000, instagram: 1000 };
 
-export function makeMetaHandler({ send, history, answer, pause = makePause(), maxChars = 2000, limited = () => false }) {
+export function makeMetaHandler({ send, history, answer, pause = makePause(), maxChars = 2000, limited = () => false, baseUrl = "https://ai.iamlespa.com" }) {
   const seen = recentSet();
   const ours = recentSet();
 
@@ -100,7 +101,16 @@ export function makeMetaHandler({ send, history, answer, pause = makePause(), ma
         if (channel === "messenger") send({ recipient: { id: userId }, sender_action: "typing_on" }).catch(() => {});
         const answerText = await answer(channel, messages, extraSystem);
         history.set(key, [...messages, { role: "assistant", content: answerText }]);
-        await reply(channel, userId, answerText);
+        const { text: replyText, images } = extractImages(answerText, baseUrl);
+        if (replyText) await reply(channel, userId, replyText);
+        for (const img of images) {
+          try {
+            const out = await send({ recipient: { id: userId }, messaging_type: "RESPONSE", message: { attachment: { type: "image", payload: { url: img.url, is_reusable: true } } } });
+            if (out?.message_id) ours.add(out.message_id);
+          } catch (e) {
+            console.error(`${channel} image failed:`, e.message);
+          }
+        }
         handled++;
       }
     }

@@ -6,6 +6,7 @@ import { config } from "./config.js";
 import { buildSystemPrompt } from "./prompt.js";
 import { reply, createClient } from "./chat.js";
 import { makeLeadSaver, LEAD_TEMPLATE, whatsappLead } from "./leads.js";
+import { extractImages } from "./images.js";
 import { geminiReply, createGeminiClient } from "./gemini.js";
 import { makeWhatsAppHandler, whatsappApi } from "./whatsapp.js";
 import { makeMetaHandler, metaApi, signatureValid } from "./meta.js";
@@ -84,7 +85,8 @@ export function createApp({ cfg = config, client } = {}) {
         messages: messages.map(({ role, content }) => ({ role, content })),
         saveLead,
       });
-      res.json({ reply: result.text, leadSaved: Boolean(result.lead) });
+      const { text, images } = extractImages(result.text, cfg.publicUrl);
+      res.json({ reply: text, images, leadSaved: Boolean(result.lead) });
     } catch (err) {
       console.error("Chat error:", err?.status, err?.message);
       res.status(502).json({ error: "The assistant is unavailable right now. Please message Lespa on WhatsApp: https://wa.me/237679682626" });
@@ -106,6 +108,7 @@ export function createApp({ cfg = config, client } = {}) {
         await tgApi("sendMessage", { chat_id: chatId, text: "You're sending messages quickly. Please wait a minute and try again." });
       } else {
         await handleUpdate(req.body, {
+          baseUrl: cfg.publicUrl,
           api: tgApi,
           history: tgHistory,
           maxChars: cfg.maxCharsPerMessage,
@@ -150,6 +153,7 @@ export function createApp({ cfg = config, client } = {}) {
   };
   const metaHandle = metaSend
     ? makeMetaHandler({
+        baseUrl: cfg.publicUrl,
         send: metaSend,
         history: makeHistory(),
         maxChars: cfg.maxCharsPerMessage,
@@ -165,6 +169,7 @@ export function createApp({ cfg = config, client } = {}) {
   const waSaveLead = newSaver("whatsapp");
   const waHandle = waSend
     ? makeWhatsAppHandler({
+        baseUrl: cfg.publicUrl,
         send: waSend,
         history: makeHistory(),
         maxChars: cfg.maxCharsPerMessage,

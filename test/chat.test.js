@@ -251,3 +251,26 @@ test("Lexa does not chat with Lespa's own alert number on WhatsApp", async () =>
   assert.equal(asked, 0);
   assert.ok(sent.every((b) => b.status === "read"));
 });
+
+test("extractImages turns picture tags into URLs and drops unknown ones", async () => {
+  const { extractImages, IMAGES } = await import("../images.js");
+  const id = IMAGES[0].id;
+  const out = extractImages(`Here is the work.\n[img:${id}]\n[img:nope-99]`, "https://ai.iamlespa.com");
+  assert.equal(out.text, "Here is the work.");
+  assert.equal(out.images.length, 1);
+  assert.ok(out.images[0].url.startsWith("https://ai.iamlespa.com/work/"));
+  assert.ok(!IMAGES.some((i) => /moniilog|yisi/i.test(i.src)));
+});
+
+test("WhatsApp sends pictures as image messages", async () => {
+  const { makeWhatsAppHandler } = await import("../whatsapp.js");
+  const { IMAGES } = await import("../images.js");
+  const sent = [];
+  const handle = makeWhatsAppHandler({
+    send: async (b) => { sent.push(b); return {}; }, history: { get: () => [], set: () => {} },
+    answer: async () => `Sure.\n[img:${IMAGES[0].id}]`, handoffLink: "x",
+  });
+  await handle({ object: "whatsapp_business_account", entry: [{ changes: [{ value: { messages: [{ id: "w10", from: "237600000001", type: "text", text: { body: "show me" } }] } }] }] });
+  const img = sent.find((b) => b.type === "image");
+  assert.ok(img && img.image.link.endsWith(".jpg"));
+});
