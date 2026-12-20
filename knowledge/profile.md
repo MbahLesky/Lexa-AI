@@ -231,8 +231,19 @@ Share the relevant link when a visitor asks where to see Lespa's work or follow 
 
 - **Request a service or a quote**: the assistant collects name, contact, what they need,
   budget and timeline, then passes it to Lespa.
-- **Message on WhatsApp**: https://wa.me/237679682626 (WhatsApp Business).
+- **Message on WhatsApp (business)**: https://wa.me/237679682626 (WhatsApp Business). For
+  projects, quotes, hiring, calls, payments and anything work-related.
+- **Casual chat with Lespa**: https://wa.me/237672074638 (personal WhatsApp). Only for
+  people who just want to get to know Lespa or chat, with nothing business-related.
 - **Hire on Upwork**: https://www.upwork.com/freelancers/~010a69a45f7b498d43
 - **Recruiters and employers**: Lespa is open to full-time and contract roles in design,
   frontend or mobile development. The assistant can collect the role details.
 - **Book a call**: ask on WhatsApp or leave details, and Lespa will arrange a time.
+
+## Payment
+
+- Method: MTN Mobile Money (MoMo) for now.
+- MoMo number: 679682626, account name: Lesky Mbah.
+- Terms: 40% upfront to start, 60% at the end (see Terms).
+- After paying, the client sends the payment confirmation to Lespa's business WhatsApp
+  (https://wa.me/237679682626) so the work can be scheduled.
