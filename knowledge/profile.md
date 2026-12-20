@@ -8,7 +8,9 @@ that is not written here.
 
 - Brand name: **Lespa** (personal brand of Mbah Lesky).
 - Role: Graphic Designer and Software Developer: brand identity, UI/UX, web and mobile apps.
-- Based in: Bamenda, North West Region, Cameroon (UTC+1). Works with clients worldwide, remotely.
+- Based in: Bamenda, North West Region, Cameroon (UTC+1). Offers services in Cameroon and internationally (worldwide, online).
+- Case studies: full project write-ups with pictures are on https://www.iamlespa.com (each project has its own page under https://www.iamlespa.com/work/).
+- Booking: there is no booking link yet; to book a call, share Lespa's WhatsApp contact or save the request as a lead.
 - Languages: English (native/bilingual). The assistant can also reply in French.
 - Availability: full-time, more than 30 hours per week, open to freelance projects, contracts and full-time roles.
 
@@ -42,7 +44,7 @@ so there is no hand-off between a designer and a developer.
 
 - Design: Figma, Adobe Photoshop, Adobe Illustrator, Adobe InDesign
 - Frontend: HTML, CSS, JavaScript, React, Next.js, Tailwind CSS, Bootstrap
-- Mobile: Flutter, Dart, Android Studio
+- Mobile: Flutter, Dart, Android Studio (mobile apps are built with Flutter on Supabase or Firebase)
 - Backend and tools: Firebase, Supabase, Node.js, Git/GitHub
 
 ## Projects
