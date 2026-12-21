@@ -1,13 +1,42 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api" },
-    { "source": "/ai", "destination": "/index.html" }
+    {
+      "source": "/data-deletion",
+      "destination": "/data-deletion.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    },
+    {
+      "source": "/ai",
+      "destination": "/index.html"
+    }
   ],
   "functions": {
-    "api/index.js": { "includeFiles": "{knowledge/**,public/index.html}", "maxDuration": 30 }
+    "api/index.js": {
+      "includeFiles": "{knowledge/**,public/index.html}",
+      "maxDuration": 30
+    }
   },
   "headers": [
-    { "source": "/widget.js", "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }] }
+    {
+      "source": "/widget.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300"
+        }
+      ]
+    }
   ]
 }
